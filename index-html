@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SIMO SMART BOX</title>
+<style>
+:root{--bg:#090b10;--panel:#141821;--panel2:#1a202b;--gold:#e4c477;--gold2:#f6dfa0;--muted:#a5adba;--line:#2b303b;--green:#69d6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2030 0,#090b10 52%);color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 14px calc(28px + env(safe-area-inset-bottom))}
+.app{max-width:680px;margin:auto}.top{padding:25px 4px 18px;display:flex;justify-content:space-between;align-items:center}.brand{font-size:12px;letter-spacing:3px;color:var(--gold);font-weight:800}.title{font-size:27px;font-weight:900;margin-top:7px}.sub{color:var(--muted);font-size:12px;margin-top:5px}.clock{border:1px solid #55482d;border-radius:15px;padding:10px 12px;color:var(--gold2);font-weight:800;font-size:13px;background:#171711}
+.hero{border:1px solid #665536;border-radius:22px;padding:18px;background:linear-gradient(125deg,#282313,#171a22 60%,#111722);box-shadow:0 12px 35px #0008;margin-bottom:17px}.hero small{color:var(--gold2);letter-spacing:1px}.hero h2{margin:7px 0;font-size:20px}.hero p{margin:0;color:#c2c5cc;font-size:13px;line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.tile{background:linear-gradient(145deg,#1b202b,#11151d);border:1px solid var(--line);border-radius:18px;padding:16px 14px;text-align:right;min-height:130px;color:white;cursor:pointer;transition:.15s}.tile:active{transform:scale(.98);border-color:var(--gold)}.ico{font-size:25px;margin-bottom:11px}.tile b{display:block;font-size:15px}.tile span{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-top:5px}
+.section{display:none;margin-top:18px;background:#121720;border:1px solid var(--line);border-radius:20px;padding:16px}.section.active{display:block}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.section h3{margin:0;color:var(--gold2);font-size:18px}.back{background:#252b36;border:1px solid #3a414e;color:#eee;border-radius:10px;padding:8px 12px}
+label{display:block;color:#cbd0d9;font-size:12px;margin:12px 0 6px}input,textarea,select{width:100%;border:1px solid #353d49;background:#0b0f16;color:#fff;border-radius:12px;padding:12px;font-size:15px;outline:none}textarea{min-height:110px;resize:vertical;line-height:1.6}input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+.btn{border:0;border-radius:12px;padding:12px 15px;background:linear-gradient(120deg,#d4b366,#f2dda0);color:#17130a;font-weight:800;font-size:14px;margin-top:10px;cursor:pointer}.btn.secondary{background:#252d39;color:#eee;border:1px solid #3a4351}.btn.danger{background:#572c32;color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.result{margin-top:12px;padding:12px;background:#0b1017;border:1px solid #303846;border-radius:12px;color:#e8eaf0;white-space:pre-wrap;line-height:1.7;font-size:14px;min-height:42px}.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}.stat{background:#0b1017;border:1px solid #303846;border-radius:12px;padding:12px}.stat small{color:var(--muted)}.stat strong{display:block;color:var(--gold2);font-size:20px;margin-top:4px}
+footer{text-align:center;color:#6f7784;font-size:10px;padding:24px 0 5px;letter-spacing:1.5px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}.tile{min-height:145px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div><div class="brand">✦ SIMO SMART BOX ✦</div><div class="title">صندوق الأدوات الذكي</div><div class="sub">كلشي تحتاج بضغطة وحدة</div></div>
+ <div class="clock" id="clock">--:--</div>
+</header>
+<div class="hero"><small>WELCOME TO YOUR SMART SPACE</small><h2>مرحبا بيك 👋</h2><p>أدوات عملية للترجمة، الصوت، الوثائق وحساب ساعات الخدمة. تصميم خفيف ومناسب للآيفون.</p></div>
+<div class="grid" id="home">
+ <button class="tile" onclick="show('translate')"><div class="ico">🌍</div><b>الترجمة الذكية</b><span>ترجم النصوص بين اللغات</span></button>
+ <button class="tile" onclick="show('voice')"><div class="ico">🎙️</div><b>الصوت إلى كتابة</b><span>إملاء صوتي وتحويله لنص</span></button>
+ <button class="tile" onclick="show('scan')"><div class="ico">📷</div><b>قراءة الوثائق</b><span>صوّر ورقة واستخرج النص</span></button>
+ <button class="tile" onclick="show('hours')"><div class="ico">🕒</div><b>ساعات الخدمة</b><span>حساب الساعات والإضافي</span></button>
+</div>
+
+<section class="section" id="translate">
+ <div class="section-head"><h3>🌍 الترجمة الذكية</h3><button class="back" onclick="home()">رجوع</button></div>
+ <label>النص اللي بغيتي تترجم</label><textarea id="trIn" placeholder="كتب النص هنا..."></textarea>
+ <div class="row"><div><label>من</label><select id="trFrom"><option value="auto">تلقائي</option><option value="es">الإسبانية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option><option value="ar">العربية</option></select></div><div><label>إلى</label><select id="trTo"><option value="ar">العربية</option><option value="es">الإسبانية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option></select></div></div>
+ <button class="btn" onclick="translateText()">ترجم النص</button><button class="btn secondary" onclick="copy('trOut')">نسخ الترجمة</button>
+ <div class="result" id="trOut">الترجمة غادي تبان هنا.</div><div class="hint">الترجمة كتحتاج اتصال بالإنترنت. ما تدخلش معلومات سرية أو كلمات السر.</div>
+</section>
+
+<section class="section" id="voice">
+ <div class="section-head"><h3>🎙️ الصوت إلى كتابة</h3><button class="back" onclick="home()">رجوع</button></div>
+ <label>لغة الكلام</label><select id="voiceLang"><option value="es-ES">Español</option><option value="ar-MA">العربية (المغرب)</option><option value="fr-FR">Français</option><option value="en-US">English</option></select>
+ <textarea id="voiceText" placeholder="الكلام اللي غادي تقول غادي يبان هنا..."></textarea>
+ <div class="row"><button class="btn" onclick="startVoice()">🎤 ابدأ التسجيل</button><button class="btn secondary" onclick="stopVoice()">إيقاف</button></div>
+ <button class="btn secondary" onclick="copy('voiceText')">نسخ النص</button><div class="hint" id="voiceHint">خاص Safari أو المتصفح يدعم الإملاء الصوتي، وقد يطلب الإذن بالميكروفون.</div>
+</section>
+
+<section class="section" id="scan">
+ <div class="section-head"><h3>📷 قراءة الوثائق</h3><button class="back" onclick="home()">رجوع</button></div>
+ <label>اختار صورة ديال ورقة أو وثيقة</label><input id="photo" type="file" accept="image/*" capture="environment">
+ <button class="btn" onclick="readPhoto()">استخراج النص من الصورة</button>
+ <div class="result" id="scanOut">النص المستخرج غادي يبان هنا.</div>
+ <button class="btn secondary" onclick="copy('scanOut')">نسخ النص</button>
+ <div class="hint" id="scanHint">قراءة الصور كتستعمل خدمة OCR عبر الإنترنت (Tesseract). أول استعمال قد ياخذ شوية ديال الوقت.</div>
+</section>
+
+<section class="section" id="hours">
+ <div class="section-head"><h3>🕒 حساب ساعات الخدمة</h3><button class="back" onclick="home()">رجوع</button></div>
+ <label>تاريخ الخدمة</label><input type="date" id="workDate">
+ <div class="row"><div><label>ساعة الدخول</label><input type="time" id="start" value="09:00"></div><div><label>ساعة الخروج</label><input type="time" id="end" value="18:00"></div></div>
+ <div class="row"><div><label>الراحة بالدقائق</label><input type="number" id="breakM" value="0" min="0"></div><div><label>الساعات الإضافية</label><input type="number" id="extra" value="0" min="0" step="0.25"></div></div>
+ <button class="btn" onclick="calcHours()">احسب الساعات</button>
+ <div class="stats"><div class="stat"><small>مجموع الخدمة</small><strong id="total">0h 00m</strong></div><div class="stat"><small>مع الإضافي</small><strong id="withExtra">0h 00m</strong></div></div>
+ <div class="result" id="hoursOut">دخل المعلومات واضغط على احسب.</div>
+ <div class="row"><button class="btn secondary" onclick="copy('hoursOut')">نسخ التقرير</button><button class="btn secondary" onclick="resetHours()">مسح</button></div>
+</section>
+<footer>SIMO SMART BOX · PERSONAL TOOLS</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+tick();setInterval(tick,30000);
+$('workDate').value=new Date().toISOString().slice(0,10);
+function show(id){$('home').style.display='none';document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
+function home(){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));$('home').style.display='grid';window.scrollTo({top:0,behavior:'smooth'});}
+async function translateText(){
+ const text=$('trIn').value.trim();if(!text){$('trOut').textContent='كتب النص أولا.';return;}
+ $('trOut').textContent='جاري الترجمة...';
+ try{let from=$('trFrom').value,to=$('trTo').value;if(from==='auto')from='es';
+ const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+from+'|'+to;
+ const r=await fetch(url);const j=await r.json();if(j.responseStatus!==200)throw Error('تعذر إتمام الترجمة');
+ $('trOut').textContent=j.responseData.translatedText||'ما قدرناش نترجمو هاد النص.';
+ }catch(e){$('trOut').textContent='وقع مشكل فالترجمة. تأكد من الإنترنت وحاول مرة أخرى.';}
+}
+let recognition=null;
+function startVoice(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('voiceHint').textContent='هاد المتصفح ما كيدعمش الإملاء الصوتي. جرّب زر الميكروفون ديال لوحة مفاتيح الآيفون.';return;}
+ recognition=new SR();recognition.lang=$('voiceLang').value;recognition.continuous=true;recognition.interimResults=true;
+ recognition.onresult=e=>{let final='';for(let i=0;i<e.results.length;i++)final+=e.results[i][0].transcript+(e.results[i].isFinal?' ':'');$('voiceText').value=final;};
+ recognition.onerror=()=>{$('voiceHint').textContent='ما قدرناش نستعملو الميكروفون. تأكد من السماح للمتصفح.';};
+ recognition.onend=()=>{$('voiceHint').textContent='توقف التسجيل.';};
+ try{recognition.start();$('voiceHint').textContent='كنسمع ليك دابا...';}catch(e){$('voiceHint').textContent='التسجيل خدام أو المتصفح رفض الطلب.';}
+}
+function stopVoice(){if(recognition){recognition.stop();recognition=null;}}
+async function readPhoto(){
+ const f=$('photo').files[0];if(!f){$('scanOut').textContent='اختار صورة أولا.';return;}
+ $('scanOut').textContent='كنقرا الصورة... خليك شوية.';
+ try{
+  if(!window.Tesseract){await new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
+  const worker=await Tesseract.createWorker('spa+eng+fra+ara',1,{logger:m=>{if(m.status==='recognizing text')$('scanOut').textContent='جاري استخراج النص: '+Math.round((m.progress||0)*100)+'%';}});
+  const result=await worker.recognize(f);$('scanOut').textContent=result.data.text||'ما بان حتى نص واضح فالصورة.';await worker.terminate();
+ }catch(e){$('scanOut').textContent='تعذر قراءة الصورة. تأكد من الإنترنت وجرب صورة واضحة ومضوية مزيان.';}
+}
+function fmt(min){let h=Math.floor(min/60),m=min%60;return h+'h '+String(m).padStart(2,'0')+'m';}
+function calcHours(){
+ const s=$('start').value,e=$('end').value;if(!s||!e){$('hoursOut').textContent='دخل ساعة الدخول والخروج.';return;}
+ let [sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);
+ let a=sh*60+sm,b=eh*60+em;if(b<a)b+=1440;
+ let work=Math.max(0,b-a-Math.max(0,Number($('breakM').value)||0)),extra=Math.max(0,Number($('extra').value)||0),all=work+Math.round(extra*60);
+ $('total').textContent=fmt(work);$('withExtra').textContent=fmt(all);
+ $('hoursOut').textContent='Fecha: '+$('workDate').value+'\nEntrada: '+s+'\nSalida: '+e+'\nDescanso: '+($('breakM').value||0)+' min\nHoras trabajadas: '+fmt(work)+'\nHoras adicionales: '+fmt(Math.round(extra*60))+'\nTotal: '+fmt(all);
+}
+function resetHours(){$('start').value='09:00';$('end').value='18:00';$('breakM').value=0;$('extra').value=0;$('total').textContent='0h 00m';$('withExtra').textContent='0h 00m';$('hoursOut').textContent='دخل المعلومات واضغط على احسب.';}
+function copy(id){let t=$(id).value!==undefined?$(id).value:$(id).textContent;navigator.clipboard?.writeText(t).then(()=>alert('تنسخ النص بنجاح')).catch(()=>alert('حدد النص ونسخو يدوياً.'));}
+</script>
+</body></html>

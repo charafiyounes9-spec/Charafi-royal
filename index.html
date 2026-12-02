@@ -87,7 +87,7 @@
       </div>
     </header>
 
-    <!-- Horas de Trabajo (Entrada / Salida / Nota + Compartir WhatsApp en Foto Tabla) -->
+    <!-- Horas de Trabajo (Entrada / Salida / Nota + Editar + Compartir WhatsApp en Foto Tabla) -->
     <section class="rounded-2xl border border-gold/20 bg-surface p-4 shadow-luxuryCard">
       <div class="mb-3 flex items-center justify-between gap-2">
         <div>
@@ -104,6 +104,17 @@
       </div>
 
       <form id="hoursForm" class="space-y-3">
+        <div id="editingBanner" class="hidden items-center justify-between rounded-xl border border-gold/40 bg-surfaceElevated px-3 py-2 text-xs text-goldChampagne">
+          <span id="editingBannerText">Editando registro</span>
+          <button
+            id="cancelEditBtn"
+            type="button"
+            class="rounded-md border border-zinc-700 bg-charcoal px-2 py-0.5 text-[11px] font-bold text-zinc-200 hover:border-gold"
+          >
+            Cancelar
+          </button>
+        </div>
+
         <div>
           <label id="dateLabelText" for="workDate" class="mb-1 block text-xs text-zinc-300">Fecha</label>
           <input
@@ -208,15 +219,20 @@
         notaLabel: 'Nota (opcional)',
         notaPlaceholder: 'Ej: Turno extra, pausa...',
         saveBtn: 'Guardar Horas',
+        updateBtn: 'Guardar Cambios',
+        cancelBtn: 'Cancelar',
+        editingBanner: 'Editando registro',
+        editBtnLabel: 'Editar',
         emptyList: 'No hay registros de horas todavía.',
         recordSingular: 'registro',
         recordPlural: 'registros',
         notaPrefix: 'Nota',
         errMissing: 'Introduce la fecha, Entrada y Salida.',
-        errInvalidTime: 'Escribe números válidos para Entrada y Salida (ej: 0800 o 1000).',
+        errInvalidTime: 'Escribe números válidos para Entrada y Salida (ej: 2000 o 1010).',
         errNoRecords: 'No hay registros para compartir en WhatsApp.',
         sharedOk: 'Listo para compartir en WhatsApp.',
         savedPhotoOk: 'Foto guardada.',
+        updatedOk: 'Registro actualizado.',
         waHeader: 'CHARAFI - Horas de Trabajo',
         waTotal: 'Total',
         colFecha: 'Fecha y Día',
@@ -240,15 +256,20 @@
         notaLabel: 'ملاحظة (اختياري)',
         notaPlaceholder: 'مثال: عمل إضافي، استراحة...',
         saveBtn: 'حفظ الساعات',
+        updateBtn: 'حفظ التعديلات',
+        cancelBtn: 'إلغاء',
+        editingBanner: 'تعديل السجل',
+        editBtnLabel: 'تعديل',
         emptyList: 'لا توجد سجلات لساعات العمل بعد.',
         recordSingular: 'سجل',
         recordPlural: 'سجلات',
         notaPrefix: 'ملاحظة',
         errMissing: 'المرجو إدخال التاريخ و Entrada و Salida.',
-        errInvalidTime: 'اكتب أرقاما صحيحة في Entrada و Salida (مثال: 0800 أو 1000).',
+        errInvalidTime: 'اكتب أرقاما صحيحة في Entrada و Salida (مثال: 2000 أو 1010).',
         errNoRecords: 'لا توجد سجلات لمشاركتها على واتساب.',
         sharedOk: 'تم تجهيز المشاركة على واتساب.',
         savedPhotoOk: 'تم حفظ الصورة.',
+        updatedOk: 'تم تحديث السجل.',
         waHeader: 'CHARAFI - ساعات العمل',
         waTotal: 'المجموع',
         colFecha: 'التاريخ واليوم',
@@ -275,6 +296,10 @@
     const hoursTableCanvas = document.getElementById('hoursTableCanvas');
     const shareMsg = document.getElementById('shareMsg');
 
+    const editingBanner = document.getElementById('editingBanner');
+    const editingBannerText = document.getElementById('editingBannerText');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+
     const langEsBtn = document.getElementById('langEsBtn');
     const langArBtn = document.getElementById('langArBtn');
 
@@ -288,6 +313,7 @@
     const saveBtnText = document.getElementById('saveBtnText');
 
     let currentLang = localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'es';
+    let editingId = null;
 
     function t() {
       return I18N[currentLang];
@@ -493,6 +519,47 @@
       setTimeout(() => {
         shareMsg.classList.add('hidden');
       }, 3500);
+    }
+
+    function syncFormEditState() {
+      const strings = t();
+      if (editingId) {
+        editingBanner.classList.remove('hidden');
+        editingBanner.classList.add('flex');
+        editingBannerText.textContent = strings.editingBanner;
+        cancelEditBtn.textContent = strings.cancelBtn;
+        saveBtnText.textContent = strings.updateBtn;
+      } else {
+        editingBanner.classList.add('hidden');
+        editingBanner.classList.remove('flex');
+        saveBtnText.textContent = strings.saveBtn;
+      }
+    }
+
+    function startEditingRecord(id) {
+      const target = loadHours().find((r) => r.id === id);
+      if (!target) return;
+
+      hideError();
+      editingId = target.id;
+      workDateInput.value = target.date || getTodayISO();
+      entradaInput.value = target.entrada || '';
+      salidaInput.value = target.salida || '';
+      notaInput.value = target.nota || '';
+      datePreview.textContent = workDateInput.value ? formatFechaConDia(workDateInput.value) : '';
+      syncFormEditState();
+      workDateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetEditMode(clearFields = true) {
+      editingId = null;
+      hideError();
+      syncFormEditState();
+      if (clearFields) {
+        entradaInput.value = '';
+        salidaInput.value = '';
+        notaInput.value = '';
+      }
     }
 
     function fitText(ctx, text, maxWidth) {
@@ -740,7 +807,7 @@
       salidaLabelText.textContent = strings.salidaLabel;
       notaLabelText.textContent = strings.notaLabel;
       notaInput.placeholder = strings.notaPlaceholder;
-      saveBtnText.textContent = strings.saveBtn;
+      syncFormEditState();
 
       if (currentLang === 'es') {
         langEsBtn.className = 'rounded-lg bg-gold px-2.5 py-1.5 text-obsidian transition';
@@ -773,8 +840,9 @@
       } else {
         hoursList.innerHTML = items.map((item) => {
           const displayNota = getDisplayNota(item, currentLang);
+          const isEditingThis = editingId === item.id;
           return `
-            <div class="rounded-xl border border-zinc-800 bg-charcoal p-3.5">
+            <div class="rounded-xl border ${isEditingThis ? 'border-gold' : 'border-zinc-800'} bg-charcoal p-3.5">
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <p class="text-sm font-bold text-goldLight">${formatFechaConDia(item.date)}</p>
@@ -785,10 +853,17 @@
                   </p>
                   ${displayNota ? `<p class="mt-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs text-goldChampagne/90">${strings.notaPrefix}: ${escapeHTML(displayNota)}</p>` : ''}
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0">
                   <span class="rounded-lg border border-gold/25 bg-surface px-2.5 py-1 text-xs font-bold text-goldChampagne">
                     ${formatMinutes(item.minutes)}
                   </span>
+                  <button
+                    type="button"
+                    data-id="${item.id}"
+                    class="edit-hour-btn rounded-lg border border-gold/30 bg-surface px-2 py-1 text-xs font-bold text-goldLight hover:border-gold"
+                  >
+                    ${strings.editBtnLabel}
+                  </button>
                   <button
                     type="button"
                     data-id="${item.id}"
@@ -802,9 +877,20 @@
           `;
         }).join('');
 
+        document.querySelectorAll('.edit-hour-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            startEditingRecord(id);
+            renderHours();
+          });
+        });
+
         document.querySelectorAll('.del-hour-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-id');
+            if (editingId === id) {
+              resetEditMode(true);
+            }
             saveHours(loadHours().filter((x) => x.id !== id));
             renderHours();
           });
@@ -825,6 +911,11 @@
 
     workDateInput.addEventListener('change', () => {
       datePreview.textContent = workDateInput.value ? formatFechaConDia(workDateInput.value) : '';
+    });
+
+    cancelEditBtn.addEventListener('click', () => {
+      resetEditMode(true);
+      renderHours();
     });
 
     hoursForm.addEventListener('submit', async (e) => {
@@ -863,6 +954,29 @@
       }
 
       const current = loadHours();
+
+      if (editingId) {
+        const idx = current.findIndex((r) => r.id === editingId);
+        if (idx !== -1) {
+          current[idx] = {
+            ...current[idx],
+            date: dateVal,
+            entrada: entradaFormatted,
+            salida: salidaFormatted,
+            nota: notaVal,
+            notaLang: sourceLang,
+            notaTranslations,
+            minutes: mins,
+          };
+          saveHours(current);
+          resetEditMode(true);
+          renderHours();
+          showShareNotice(strings.updatedOk);
+          return;
+        }
+        editingId = null;
+      }
+
       current.unshift({
         id: String(Date.now()),
         date: dateVal,
@@ -875,9 +989,7 @@
       });
       saveHours(current);
 
-      entradaInput.value = '';
-      salidaInput.value = '';
-      notaInput.value = '';
+      resetEditMode(true);
       renderHours();
     });
 

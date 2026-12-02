@@ -47,8 +47,7 @@
       padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
       -webkit-tap-highlight-color: transparent;
     }
-    input[type="date"],
-    input[type="time"] {
+    input[type="date"] {
       color-scheme: dark;
     }
   </style>
@@ -121,9 +120,11 @@
             <label id="entradaLabelText" for="entradaInput" class="mb-1 block text-xs text-zinc-300">Entrada</label>
             <input
               id="entradaInput"
-              type="time"
+              type="text"
+              inputmode="numeric"
+              placeholder="08:00"
               required
-              class="w-full rounded-xl border border-zinc-700/80 bg-charcoal px-3 py-2.5 text-sm text-white outline-none focus:border-gold"
+              class="w-full rounded-xl border border-zinc-700/80 bg-charcoal px-3 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-gold"
             />
           </div>
 
@@ -131,9 +132,11 @@
             <label id="salidaLabelText" for="salidaInput" class="mb-1 block text-xs text-zinc-300">Salida</label>
             <input
               id="salidaInput"
-              type="time"
+              type="text"
+              inputmode="numeric"
+              placeholder="17:00"
               required
-              class="w-full rounded-xl border border-zinc-700/80 bg-charcoal px-3 py-2.5 text-sm text-white outline-none focus:border-gold"
+              class="w-full rounded-xl border border-zinc-700/80 bg-charcoal px-3 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-gold"
             />
           </div>
         </div>
@@ -208,7 +211,7 @@
         recordPlural: 'registros',
         notaPrefix: 'Nota',
         errMissing: 'Introduce la fecha, Entrada y Salida.',
-        errInvalidTime: 'Revisa que la hora de Salida sea válida respecto a Entrada.',
+        errInvalidTime: 'Escribe números válidos para Entrada y Salida (ej: 08:00 o 0830).',
         errNoRecords: 'No hay registros para compartir en WhatsApp.',
         sharedOk: 'Listo para compartir en WhatsApp.',
         savedPhotoOk: 'Foto guardada.',
@@ -230,8 +233,8 @@
         photoPreviewTitle: 'جدول ساعات العمل (صورة)',
         downloadBtn: 'حفظ الصورة',
         dateLabel: 'التاريخ',
-        entradaLabel: 'الدخول (Entrada)',
-        salidaLabel: 'الخروج (Salida)',
+        entradaLabel: 'Entrada',
+        salidaLabel: 'Salida',
         notaLabel: 'ملاحظة (اختياري)',
         notaPlaceholder: 'مثال: عمل إضافي، استراحة...',
         saveBtn: 'حفظ الساعات',
@@ -239,8 +242,8 @@
         recordSingular: 'سجل',
         recordPlural: 'سجلات',
         notaPrefix: 'ملاحظة',
-        errMissing: 'المرجو إدخال التاريخ ووقت Entrada و Salida.',
-        errInvalidTime: 'تأكد من أن وقت Salida صحيح مقارنة بـ Entrada.',
+        errMissing: 'المرجو إدخال التاريخ و Entrada و Salida.',
+        errInvalidTime: 'اكتب أرقاما صحيحة في Entrada و Salida (مثال: 08:00 أو 0830).',
         errNoRecords: 'لا توجد سجلات لمشاركتها على واتساب.',
         sharedOk: 'تم تجهيز المشاركة على واتساب.',
         savedPhotoOk: 'تم حفظ الصورة.',
@@ -306,12 +309,68 @@
       return `${dayName} ${day}/${month}/${year}`;
     }
 
-    function calcMinutesDiff(entrada, salida) {
-      const [eH, eM] = entrada.split(':').map(Number);
-      const [sH, sM] = salida.split(':').map(Number);
-      let startMins = eH * 60 + eM;
-      let endMins = sH * 60 + sM;
-      if (endMins < startMins) {
+    function normalizeArabicDigits(str) {
+      return String(str || '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
+    }
+
+    function parseTimeToMinutes(rawVal) {
+      const clean = normalizeArabicDigits(rawVal).trim().replace(/\s+/g, '');
+      if (!clean) return null;
+
+      // Decimal hours e.g. 8.5 or 8,5
+      if (/^\d{1,2}[.,]\d+$/.test(clean)) {
+        const dec = parseFloat(clean.replace(',', '.'));
+        if (dec >= 0 && dec < 24) {
+          return Math.round(dec * 60);
+        }
+        return null;
+      }
+
+      // With colon or dot like 8:30, 08:30, 17.00
+      const sepMatch = clean.match(/^(\d{1,2})[:.](\d{1,2})$/);
+      if (sepMatch) {
+        const h = parseInt(sepMatch[1], 10);
+        const m = parseInt(sepMatch[2], 10);
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          return h * 60 + m;
+        }
+        return null;
+      }
+
+      // Pure digits e.g. 8 -> 08:00, 830 -> 08:30, 0830 -> 08:30, 1730 -> 17:30
+      if (/^\d{1,4}$/.test(clean)) {
+        let h = 0;
+        let m = 0;
+        if (clean.length <= 2) {
+          h = parseInt(clean, 10);
+          m = 0;
+        } else if (clean.length === 3) {
+          h = parseInt(clean.slice(0, 1), 10);
+          m = parseInt(clean.slice(1), 10);
+        } else {
+          h = parseInt(clean.slice(0, 2), 10);
+          m = parseInt(clean.slice(2), 10);
+        }
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          return h * 60 + m;
+        }
+        return null;
+      }
+
+      return null;
+    }
+
+    function formatMinutesAsClock(totalMins) {
+      const mins = ((totalMins % (24 * 60)) + 24 * 60) % (24 * 60);
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function calcMinutesDiff(entradaMins, salidaMins) {
+      let startMins = entradaMins;
+      let endMins = salidaMins;
+      if (endMins <= startMins) {
         endMins += 24 * 60;
       }
       return endMins - startMins;
@@ -759,20 +818,26 @@
 
       const strings = t();
       const dateVal = workDateInput.value;
-      const entradaVal = entradaInput.value;
-      const salidaVal = salidaInput.value;
+      const entradaRaw = entradaInput.value;
+      const salidaRaw = salidaInput.value;
       const notaVal = notaInput.value.trim();
 
-      if (!dateVal || !entradaVal || !salidaVal) {
+      if (!dateVal || !entradaRaw || !salidaRaw) {
         showError(strings.errMissing);
         return;
       }
 
-      const mins = calcMinutesDiff(entradaVal, salidaVal);
-      if (mins <= 0) {
+      const entradaMins = parseTimeToMinutes(entradaRaw);
+      const salidaMins = parseTimeToMinutes(salidaRaw);
+
+      if (entradaMins === null || salidaMins === null) {
         showError(strings.errInvalidTime);
         return;
       }
+
+      const entradaFormatted = formatMinutesAsClock(entradaMins);
+      const salidaFormatted = formatMinutesAsClock(salidaMins);
+      const mins = calcMinutesDiff(entradaMins, salidaMins);
 
       const sourceLang = notaVal ? detectTextLang(notaVal) : currentLang;
       const otherLang = sourceLang === 'ar' ? 'es' : 'ar';
@@ -786,8 +851,8 @@
       current.unshift({
         id: String(Date.now()),
         date: dateVal,
-        entrada: entradaVal,
-        salida: salidaVal,
+        entrada: entradaFormatted,
+        salida: salidaFormatted,
         nota: notaVal,
         notaLang: sourceLang,
         notaTranslations,

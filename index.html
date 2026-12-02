@@ -197,8 +197,8 @@
   </div>
 
   <script>
-    const HOURS_KEY = 'charafi_horas_es_ar_nota_v2';
-    const LANG_KEY = 'charafi_lang_es_ar_v2';
+    const HOURS_KEY = 'charafi_horas_es_ar_nota_v3';
+    const LANG_KEY = 'charafi_lang_es_ar_nota_v3';
 
     const DAYS_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
     const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -439,7 +439,7 @@
       return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text) ? 'ar' : 'es';
     }
 
-    async function fetchWithTimeout(url, timeoutMs = 4500) {
+    async function fetchWithTimeout(url, timeoutMs = 5000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -449,30 +449,35 @@
       }
     }
 
-    async function translateViaGoogle(clean, sourceLang, targetLang) {
+    async function translateViaGoogleGtx(clean, sourceLang, targetLang) {
       try {
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(clean)}`;
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&dt=bd&dj=1&q=${encodeURIComponent(clean)}`;
         const res = await fetchWithTimeout(url);
         if (!res.ok) return '';
         const json = await res.json();
-        const translated = Array.isArray(json?.[0])
-          ? json[0].map((chunk) => chunk?.[0] || '').join('').trim()
-          : '';
-        return translated;
+        if (Array.isArray(json?.sentences)) {
+          const joined = json.sentences.map((s) => s?.trans || '').join('').trim();
+          if (joined) return joined;
+        }
+        if (Array.isArray(json?.[0])) {
+          return json[0].map((chunk) => chunk?.[0] || '').join('').trim();
+        }
+        return '';
       } catch {
         return '';
       }
     }
 
-    async function translateViaMyMemory(clean, sourceLang, targetLang) {
+    async function translateViaGoogleAlt(clean, sourceLang, targetLang) {
       try {
-        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
+        const url = `https://translate.googleapis.com/translate_a/single?client=at&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(clean)}`;
         const res = await fetchWithTimeout(url);
         if (!res.ok) return '';
         const json = await res.json();
-        const translated = (json?.responseData?.translatedText || '').trim();
-        if (!translated || /MYMEMORY WARNING/i.test(translated)) return '';
-        return translated;
+        if (Array.isArray(json?.[0])) {
+          return json[0].map((chunk) => chunk?.[0] || '').join('').trim();
+        }
+        return '';
       } catch {
         return '';
       }
@@ -483,20 +488,20 @@
       if (!clean) return '';
       if (sourceLang === targetLang) return clean;
 
-      const googleRes = await translateViaGoogle(clean, sourceLang, targetLang);
-      if (googleRes && googleRes.toLowerCase() !== clean.toLowerCase()) {
-        return googleRes;
+      const res1 = await translateViaGoogleGtx(clean, sourceLang, targetLang);
+      if (res1 && res1.toLowerCase() !== clean.toLowerCase()) {
+        return res1;
       }
 
-      const mmRes = await translateViaMyMemory(clean, sourceLang, targetLang);
-      if (mmRes) {
-        return mmRes;
+      const res2 = await translateViaGoogleAlt(clean, sourceLang, targetLang);
+      if (res2 && res2.toLowerCase() !== clean.toLowerCase()) {
+        return res2;
       }
 
-      return googleRes || clean;
+      return res1 || res2 || clean;
     }
 
-    async function ensureItemTranslationsForLang(items, targetLang) {
+    async function ensureItemTranslationsForLang(items, targetLang, forceRefresh = false) {
       let changed = false;
       const updated = await Promise.all(
         items.map(async (item) => {
@@ -509,9 +514,12 @@
 
           if (sourceLang !== targetLang) {
             const existing = (translations[targetLang] || '').trim();
-            if (!existing || existing.toLowerCase() === rawNota.toLowerCase()) {
+            if (forceRefresh || !existing || existing.toLowerCase() === rawNota.toLowerCase()) {
               const tr = await translateText(rawNota, sourceLang, targetLang);
-              if (tr) {
+              if (tr && tr.toLowerCase() !== rawNota.toLowerCase()) {
+                translations[targetLang] = tr;
+                changed = true;
+              } else if (!existing && tr) {
                 translations[targetLang] = tr;
                 changed = true;
               }
@@ -865,7 +873,7 @@
 
       datePreview.textContent = workDateInput.value ? formatFechaConDia(workDateInput.value) : '';
       renderHours();
-      await ensureItemTranslationsForLang(loadHours(), currentLang);
+      await ensureItemTranslationsForLang(loadHours(), currentLang, true);
       renderHours();
     }
 

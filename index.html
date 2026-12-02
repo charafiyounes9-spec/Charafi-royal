@@ -166,8 +166,8 @@
   </div>
 
   <script>
-    const HOURS_KEY = 'charafi_royal_horas_es_ar_v1';
-    const LANG_KEY = 'charafi_royal_lang_es_ar_v1';
+    const HOURS_KEY = 'charafi_royal_horas_es_ar_nota_v2';
+    const LANG_KEY = 'charafi_royal_lang_es_ar_v2';
 
     const DAYS_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
     const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -304,6 +304,66 @@
       localStorage.setItem(HOURS_KEY, JSON.stringify(items));
     }
 
+    function detectTextLang(text) {
+      return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text) ? 'ar' : 'es';
+    }
+
+    async function translateText(text, sourceLang, targetLang) {
+      const clean = (text || '').trim();
+      if (!clean || sourceLang === targetLang) return clean;
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(clean)}`;
+        const res = await fetch(url);
+        if (!res.ok) return clean;
+        const json = await res.json();
+        const translated = Array.isArray(json?.[0])
+          ? json[0].map((chunk) => chunk?.[0] || '').join('').trim()
+          : '';
+        return translated || clean;
+      } catch {
+        return clean;
+      }
+    }
+
+    async function ensureItemTranslationsForLang(items, targetLang) {
+      let changed = false;
+      const updated = await Promise.all(
+        items.map(async (item) => {
+          const rawNota = (item.nota || '').trim();
+          if (!rawNota) return item;
+
+          const sourceLang = item.notaLang || detectTextLang(rawNota);
+          const translations = { ...(item.notaTranslations || {}) };
+          translations[sourceLang] = rawNota;
+
+          if (!translations[targetLang] && sourceLang !== targetLang) {
+            translations[targetLang] = await translateText(rawNota, sourceLang, targetLang);
+            changed = true;
+          }
+
+          return {
+            ...item,
+            nota: rawNota,
+            notaLang: sourceLang,
+            notaTranslations: translations,
+          };
+        })
+      );
+
+      if (changed) {
+        saveHours(updated);
+      }
+      return updated;
+    }
+
+    function getDisplayNota(item, targetLang) {
+      const rawNota = (item.nota || '').trim();
+      if (!rawNota) return '';
+      const sourceLang = item.notaLang || detectTextLang(rawNota);
+      if (sourceLang === targetLang) return rawNota;
+      return item.notaTranslations?.[targetLang] || rawNota;
+    }
+
     function escapeHTML(str) {
       return str
         .replace(/&/g, '&amp;')
@@ -330,7 +390,7 @@
       }, 3000);
     }
 
-    function applyLanguage(lang) {
+    async function applyLanguage(lang) {
       currentLang = lang === 'ar' ? 'ar' : 'es';
       localStorage.setItem(LANG_KEY, currentLang);
 
@@ -359,6 +419,8 @@
 
       datePreview.textContent = workDateInput.value ? formatFechaConDia(workDateInput.value) : '';
       renderHours();
+      await ensureItemTranslationsForLang(loadHours(), currentLang);
+      renderHours();
     }
 
     function renderHours() {
@@ -378,33 +440,36 @@
         return;
       }
 
-      hoursList.innerHTML = items.map((item) => `
-        <div class="rounded-xl border border-zinc-800 bg-charcoal p-3.5">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <p class="text-sm font-bold text-goldLight">${formatFechaConDia(item.date)}</p>
-              <p class="mt-1 text-xs text-zinc-300">
-                Entrada: <span class="font-semibold text-white">${item.entrada}</span>
-                <span class="mx-1.5 text-zinc-600">|</span>
-                Salida: <span class="font-semibold text-white">${item.salida}</span>
-              </p>
-              ${item.nota ? `<p class="mt-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs text-goldChampagne/90">${strings.notaPrefix}: ${escapeHTML(item.nota)}</p>` : ''}
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="rounded-lg border border-gold/25 bg-surface px-2.5 py-1 text-xs font-bold text-goldChampagne">
-                ${formatMinutes(item.minutes)}
-              </span>
-              <button
-                type="button"
-                data-id="${item.id}"
-                class="del-hour-btn rounded-lg border border-zinc-700/80 bg-surface px-2 py-1 text-xs font-bold text-zinc-400 hover:border-red-500/50 hover:text-red-300"
-              >
-                ✕
-              </button>
+      hoursList.innerHTML = items.map((item) => {
+        const displayNota = getDisplayNota(item, currentLang);
+        return `
+          <div class="rounded-xl border border-zinc-800 bg-charcoal p-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-sm font-bold text-goldLight">${formatFechaConDia(item.date)}</p>
+                <p class="mt-1 text-xs text-zinc-300">
+                  Entrada: <span class="font-semibold text-white">${item.entrada}</span>
+                  <span class="mx-1.5 text-zinc-600">|</span>
+                  Salida: <span class="font-semibold text-white">${item.salida}</span>
+                </p>
+                ${displayNota ? `<p class="mt-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs text-goldChampagne/90">${strings.notaPrefix}: ${escapeHTML(displayNota)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="rounded-lg border border-gold/25 bg-surface px-2.5 py-1 text-xs font-bold text-goldChampagne">
+                  ${formatMinutes(item.minutes)}
+                </span>
+                <button
+                  type="button"
+                  data-id="${item.id}"
+                  class="del-hour-btn rounded-lg border border-zinc-700/80 bg-surface px-2 py-1 text-xs font-bold text-zinc-400 hover:border-red-500/50 hover:text-red-300"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       document.querySelectorAll('.del-hour-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -426,7 +491,8 @@
 
       const totalMins = items.reduce((sum, item) => sum + (item.minutes || 0), 0);
       const lines = items.map((item) => {
-        const notaPart = item.nota ? ` (${strings.notaPrefix}: ${item.nota})` : '';
+        const displayNota = getDisplayNota(item, currentLang);
+        const notaPart = displayNota ? ` (${strings.notaPrefix}: ${displayNota})` : '';
         return `• ${formatFechaConDia(item.date)} | Entrada: ${item.entrada} - Salida: ${item.salida} (${formatMinutes(item.minutes)})${notaPart}`;
       });
 
@@ -446,7 +512,7 @@
       datePreview.textContent = workDateInput.value ? formatFechaConDia(workDateInput.value) : '';
     });
 
-    hoursForm.addEventListener('submit', (e) => {
+    hoursForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       hideError();
 
@@ -467,6 +533,14 @@
         return;
       }
 
+      const sourceLang = notaVal ? detectTextLang(notaVal) : currentLang;
+      const otherLang = sourceLang === 'ar' ? 'es' : 'ar';
+      const notaTranslations = notaVal ? { [sourceLang]: notaVal } : {};
+
+      if (notaVal) {
+        notaTranslations[otherLang] = await translateText(notaVal, sourceLang, otherLang);
+      }
+
       const current = loadHours();
       current.unshift({
         id: String(Date.now()),
@@ -474,6 +548,8 @@
         entrada: entradaVal,
         salida: salidaVal,
         nota: notaVal,
+        notaLang: sourceLang,
+        notaTranslations,
         minutes: mins,
       });
       saveHours(current);

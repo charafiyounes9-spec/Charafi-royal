@@ -439,21 +439,61 @@
       return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text) ? 'ar' : 'es';
     }
 
-    async function translateText(text, sourceLang, targetLang) {
-      const clean = (text || '').trim();
-      if (!clean || sourceLang === targetLang) return clean;
+    async function fetchWithTimeout(url, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function translateViaGoogle(clean, sourceLang, targetLang) {
       try {
         const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(clean)}`;
-        const res = await fetch(url);
-        if (!res.ok) return clean;
+        const res = await fetchWithTimeout(url);
+        if (!res.ok) return '';
         const json = await res.json();
         const translated = Array.isArray(json?.[0])
           ? json[0].map((chunk) => chunk?.[0] || '').join('').trim()
           : '';
-        return translated || clean;
+        return translated;
       } catch {
-        return clean;
+        return '';
       }
+    }
+
+    async function translateViaMyMemory(clean, sourceLang, targetLang) {
+      try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
+        const res = await fetchWithTimeout(url);
+        if (!res.ok) return '';
+        const json = await res.json();
+        const translated = (json?.responseData?.translatedText || '').trim();
+        if (!translated || /MYMEMORY WARNING/i.test(translated)) return '';
+        return translated;
+      } catch {
+        return '';
+      }
+    }
+
+    async function translateText(text, sourceLang, targetLang) {
+      const clean = (text || '').trim();
+      if (!clean) return '';
+      if (sourceLang === targetLang) return clean;
+
+      const googleRes = await translateViaGoogle(clean, sourceLang, targetLang);
+      if (googleRes && googleRes.toLowerCase() !== clean.toLowerCase()) {
+        return googleRes;
+      }
+
+      const mmRes = await translateViaMyMemory(clean, sourceLang, targetLang);
+      if (mmRes) {
+        return mmRes;
+      }
+
+      return googleRes || clean;
     }
 
     async function ensureItemTranslationsForLang(items, targetLang) {
@@ -467,9 +507,15 @@
           const translations = { ...(item.notaTranslations || {}) };
           translations[sourceLang] = rawNota;
 
-          if (!translations[targetLang] && sourceLang !== targetLang) {
-            translations[targetLang] = await translateText(rawNota, sourceLang, targetLang);
-            changed = true;
+          if (sourceLang !== targetLang) {
+            const existing = (translations[targetLang] || '').trim();
+            if (!existing || existing.toLowerCase() === rawNota.toLowerCase()) {
+              const tr = await translateText(rawNota, sourceLang, targetLang);
+              if (tr) {
+                translations[targetLang] = tr;
+                changed = true;
+              }
+            }
           }
 
           return {

@@ -122,7 +122,8 @@
               id="entradaInput"
               type="text"
               inputmode="numeric"
-              placeholder="08:00"
+              maxlength="5"
+              placeholder="0800"
               required
               class="w-full rounded-xl border border-zinc-700/80 bg-charcoal px-3 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-gold"
             />
@@ -134,7 +135,8 @@
               id="salidaInput"
               type="text"
               inputmode="numeric"
-              placeholder="17:00"
+              maxlength="5"
+              placeholder="1700"
               required
               class="w-full rounded-xl border border-zinc-700/80 bg-charcoal px-3 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-gold"
             />
@@ -211,7 +213,7 @@
         recordPlural: 'registros',
         notaPrefix: 'Nota',
         errMissing: 'Introduce la fecha, Entrada y Salida.',
-        errInvalidTime: 'Escribe números válidos para Entrada y Salida (ej: 08:00 o 0830).',
+        errInvalidTime: 'Escribe números válidos para Entrada y Salida (ej: 0800 o 1000).',
         errNoRecords: 'No hay registros para compartir en WhatsApp.',
         sharedOk: 'Listo para compartir en WhatsApp.',
         savedPhotoOk: 'Foto guardada.',
@@ -243,7 +245,7 @@
         recordPlural: 'سجلات',
         notaPrefix: 'ملاحظة',
         errMissing: 'المرجو إدخال التاريخ و Entrada و Salida.',
-        errInvalidTime: 'اكتب أرقاما صحيحة في Entrada و Salida (مثال: 08:00 أو 0830).',
+        errInvalidTime: 'اكتب أرقاما صحيحة في Entrada و Salida (مثال: 0800 أو 1000).',
         errNoRecords: 'لا توجد سجلات لمشاركتها على واتساب.',
         sharedOk: 'تم تجهيز المشاركة على واتساب.',
         savedPhotoOk: 'تم حفظ الصورة.',
@@ -313,11 +315,23 @@
       return String(str || '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
     }
 
+    function autoFormatClockField(inputEl) {
+      const digits = normalizeArabicDigits(inputEl.value).replace(/\D/g, '').slice(0, 4);
+      if (digits.length <= 2) {
+        inputEl.value = digits;
+        return;
+      }
+      if (digits.length === 3) {
+        inputEl.value = `${digits.slice(0, 1)}:${digits.slice(1)}`;
+        return;
+      }
+      inputEl.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+    }
+
     function parseTimeToMinutes(rawVal) {
       const clean = normalizeArabicDigits(rawVal).trim().replace(/\s+/g, '');
       if (!clean) return null;
 
-      // Decimal hours e.g. 8.5 or 8,5
       if (/^\d{1,2}[.,]\d+$/.test(clean)) {
         const dec = parseFloat(clean.replace(',', '.'));
         if (dec >= 0 && dec < 24) {
@@ -326,7 +340,6 @@
         return null;
       }
 
-      // With colon or dot like 8:30, 08:30, 17.00
       const sepMatch = clean.match(/^(\d{1,2})[:.](\d{1,2})$/);
       if (sepMatch) {
         const h = parseInt(sepMatch[1], 10);
@@ -337,7 +350,6 @@
         return null;
       }
 
-      // Pure digits e.g. 8 -> 08:00, 830 -> 08:30, 0830 -> 08:30, 1730 -> 17:30
       if (/^\d{1,4}$/.test(clean)) {
         let h = 0;
         let m = 0;
@@ -804,6 +816,9 @@
 
     workDateInput.value = getTodayISO();
     applyLanguage(currentLang);
+
+    entradaInput.addEventListener('input', () => autoFormatClockField(entradaInput));
+    salidaInput.addEventListener('input', () => autoFormatClockField(salidaInput));
 
     langEsBtn.addEventListener('click', () => applyLanguage('es'));
     langArBtn.addEventListener('click', () => applyLanguage('ar'));

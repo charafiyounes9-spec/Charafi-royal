@@ -56,30 +56,57 @@
 <body class="min-h-screen bg-obsidian text-zinc-100 antialiased">
   <div class="mx-auto max-w-md px-4 pt-5 space-y-4">
 
-    <!-- Header -->
+    <!-- Header + ES / AR Language Switch -->
     <header class="rounded-2xl border border-gold/30 bg-gradient-to-b from-surfaceElevated to-charcoal p-4 shadow-luxuryCard">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-goldChampagne/80">Gestión Personal</p>
+          <p id="subtitleText" class="text-[11px] font-semibold uppercase tracking-[0.2em] text-goldChampagne/80">Control de Jornada</p>
           <h1 class="mt-0.5 text-xl font-extrabold tracking-wide text-goldLight">CHARAFI ROYAL 👑</h1>
         </div>
-        <div class="rounded-xl border border-gold/25 bg-obsidian/80 px-3 py-1.5 text-right">
-          <p class="text-[10px] text-zinc-400">Horas Totales</p>
-          <p id="headerTotalHours" class="text-base font-extrabold text-goldChampagne">0h 00m</p>
+        <div class="flex items-center gap-2">
+          <div class="rounded-xl border border-gold/25 bg-obsidian/80 px-3 py-1.5 text-right">
+            <p id="totalLabelText" class="text-[10px] text-zinc-400">Horas Totales</p>
+            <p id="headerTotalHours" class="text-sm font-extrabold text-goldChampagne">0h 00m</p>
+          </div>
+          <div class="flex rounded-xl border border-gold/30 bg-obsidian p-0.5 text-xs font-extrabold">
+            <button
+              id="langEsBtn"
+              type="button"
+              class="rounded-lg bg-gold px-2.5 py-1.5 text-obsidian transition"
+            >
+              ES
+            </button>
+            <button
+              id="langArBtn"
+              type="button"
+              class="rounded-lg px-2.5 py-1.5 text-zinc-300 transition hover:text-goldLight"
+            >
+              AR
+            </button>
+          </div>
         </div>
       </div>
     </header>
 
-    <!-- 1. Horas de Trabajo (Entrada / Salida / Nota) -->
+    <!-- Horas de Trabajo (Entrada / Salida / Nota + Compartir WhatsApp) -->
     <section class="rounded-2xl border border-gold/20 bg-surface p-4 shadow-luxuryCard">
-      <div class="mb-3 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-goldLight">Horas de Trabajo</h2>
-        <span id="hoursCountBadge" class="rounded-md bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-goldChampagne">0 registros</span>
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <h2 id="sectionTitleText" class="text-sm font-bold text-goldLight">Horas de Trabajo</h2>
+          <span id="hoursCountBadge" class="text-xs text-zinc-400">0 registros</span>
+        </div>
+        <button
+          id="shareWhatsAppBtn"
+          type="button"
+          class="rounded-xl border border-gold/40 bg-surfaceElevated px-3 py-2 text-xs font-extrabold text-goldChampagne transition hover:border-gold active:scale-[0.98]"
+        >
+          Compartir WhatsApp
+        </button>
       </div>
 
       <form id="hoursForm" class="space-y-3">
         <div>
-          <label for="workDate" class="mb-1 block text-xs text-zinc-300">Fecha</label>
+          <label id="dateLabelText" for="workDate" class="mb-1 block text-xs text-zinc-300">Fecha</label>
           <input
             id="workDate"
             type="date"
@@ -91,7 +118,7 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="entradaInput" class="mb-1 block text-xs text-zinc-300">Entrada</label>
+            <label id="entradaLabelText" for="entradaInput" class="mb-1 block text-xs text-zinc-300">Entrada</label>
             <input
               id="entradaInput"
               type="time"
@@ -101,7 +128,7 @@
           </div>
 
           <div>
-            <label for="salidaInput" class="mb-1 block text-xs text-zinc-300">Salida</label>
+            <label id="salidaLabelText" for="salidaInput" class="mb-1 block text-xs text-zinc-300">Salida</label>
             <input
               id="salidaInput"
               type="time"
@@ -112,11 +139,10 @@
         </div>
 
         <div>
-          <label for="notaInput" class="mb-1 block text-xs text-zinc-300">Nota (opcional)</label>
+          <label id="notaLabelText" for="notaInput" class="mb-1 block text-xs text-zinc-300">Nota (opcional)</label>
           <input
             id="notaInput"
             type="text"
-            placeholder="مثال: عمل إضافي، استراحة..."
             class="w-full rounded-xl border border-zinc-700/80 bg-charcoal px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-gold"
           />
         </div>
@@ -124,6 +150,7 @@
         <p id="hoursError" class="hidden rounded-lg border border-red-500/40 bg-red-950/50 px-3 py-2 text-xs text-red-200"></p>
 
         <button
+          id="saveBtnText"
           type="submit"
           class="w-full rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldChampagne px-4 py-3 text-sm font-extrabold text-obsidian shadow-goldGlow transition active:scale-[0.99]"
         >
@@ -131,80 +158,70 @@
         </button>
       </form>
 
+      <p id="shareMsg" class="mt-2 hidden text-center text-xs text-goldChampagne"></p>
+
       <div id="hoursList" class="mt-4 space-y-2.5"></div>
-    </section>
-
-    <!-- 2. Días Trabajados (Foto + Compartir en WhatsApp) -->
-    <section class="rounded-2xl border border-gold/25 bg-surface p-4 shadow-luxuryCard">
-      <div class="mb-3 flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-bold text-goldLight">Días Trabajados</h2>
-          <p class="text-[11px] text-zinc-400">مجموعة في صورة واحدة جاهزة للمشاركة</p>
-        </div>
-        <span id="daysTotalBadge" class="rounded-lg border border-gold/30 bg-charcoal px-2.5 py-1 text-xs font-extrabold text-goldChampagne">0 días</span>
-      </div>
-
-      <form id="dayForm" class="flex gap-2">
-        <input
-          id="dayInput"
-          type="date"
-          required
-          class="flex-1 rounded-xl border border-zinc-700/80 bg-charcoal px-3 py-2.5 text-sm text-white outline-none focus:border-gold"
-        />
-        <button
-          type="submit"
-          class="rounded-xl border border-gold/40 bg-surfaceElevated px-3.5 py-2.5 text-xs font-extrabold text-goldLight transition hover:border-gold"
-        >
-          + Día
-        </button>
-      </form>
-
-      <p id="dayPreview" class="mt-1.5 text-xs font-semibold text-goldChampagne"></p>
-
-      <!-- Chips de días añadidos -->
-      <div id="daysChips" class="mt-3 flex flex-wrap gap-2"></div>
-
-      <!-- Foto generada de los días trabajados -->
-      <div class="mt-4 rounded-2xl border border-gold/25 bg-obsidian p-3">
-        <div class="mb-2 flex items-center justify-between">
-          <span class="text-xs font-bold text-goldChampagne">Foto de Días Trabajados</span>
-          <button
-            id="clearDaysBtn"
-            type="button"
-            class="text-[11px] font-semibold text-zinc-400 hover:text-red-300"
-          >
-            مسح الأيام
-          </button>
-        </div>
-
-        <canvas id="daysPhotoCanvas" width="900" height="1100" class="w-full rounded-xl border border-gold/20 bg-charcoal"></canvas>
-
-        <div class="mt-3 grid grid-cols-2 gap-2.5">
-          <button
-            id="shareWhatsAppBtn"
-            type="button"
-            class="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldChampagne px-3 py-2.5 text-xs font-extrabold text-obsidian shadow-goldGlow transition active:scale-[0.99]"
-          >
-            <span>Compartir WhatsApp</span>
-          </button>
-          <button
-            id="downloadPhotoBtn"
-            type="button"
-            class="rounded-xl border border-gold/35 bg-surfaceElevated px-3 py-2.5 text-xs font-bold text-goldLight transition hover:border-gold"
-          >
-            Guardar Foto
-          </button>
-        </div>
-        <p id="shareStatus" class="mt-2 hidden text-center text-xs text-goldChampagne"></p>
-      </div>
     </section>
 
   </div>
 
   <script>
-    const HOURS_KEY = 'charafi_royal_horas_entrada_salida_v1';
-    const DAYS_KEY = 'charafi_royal_dias_trabajados_v1';
-    const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const HOURS_KEY = 'charafi_royal_horas_es_ar_v1';
+    const LANG_KEY = 'charafi_royal_lang_es_ar_v1';
+
+    const DAYS_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    const I18N = {
+      es: {
+        dir: 'ltr',
+        langAttr: 'es',
+        subtitle: 'Control de Jornada',
+        totalLabel: 'Horas Totales',
+        sectionTitle: 'Horas de Trabajo',
+        shareBtn: 'Compartir WhatsApp',
+        dateLabel: 'Fecha',
+        entradaLabel: 'Entrada',
+        salidaLabel: 'Salida',
+        notaLabel: 'Nota (opcional)',
+        notaPlaceholder: 'Ej: Turno extra, pausa...',
+        saveBtn: 'Guardar Horas',
+        emptyList: 'No hay registros de horas todavía.',
+        recordSingular: 'registro',
+        recordPlural: 'registros',
+        notaPrefix: 'Nota',
+        errMissing: 'Introduce la fecha, Entrada y Salida.',
+        errInvalidTime: 'Revisa que la hora de Salida sea válida respecto a Entrada.',
+        errNoRecords: 'No hay registros para compartir en WhatsApp.',
+        sharedOk: 'Listo para compartir en WhatsApp.',
+        waHeader: 'CHARAFI ROYAL 👑 - Horas de Trabajo',
+        waTotal: 'Total',
+      },
+      ar: {
+        dir: 'rtl',
+        langAttr: 'ar',
+        subtitle: 'تتبع ساعات العمل',
+        totalLabel: 'مجموع الساعات',
+        sectionTitle: 'ساعات العمل',
+        shareBtn: 'مشاركة واتساب',
+        dateLabel: 'التاريخ',
+        entradaLabel: 'الدخول (Entrada)',
+        salidaLabel: 'الخروج (Salida)',
+        notaLabel: 'ملاحظة (اختياري)',
+        notaPlaceholder: 'مثال: عمل إضافي، استراحة...',
+        saveBtn: 'حفظ الساعات',
+        emptyList: 'لا توجد سجلات لساعات العمل بعد.',
+        recordSingular: 'سجل',
+        recordPlural: 'سجلات',
+        notaPrefix: 'ملاحظة',
+        errMissing: 'المرجو إدخال التاريخ ووقت Entrada و Salida.',
+        errInvalidTime: 'تأكد من أن وقت Salida صحيح مقارنة بـ Entrada.',
+        errNoRecords: 'لا توجد سجلات لمشاركتها على واتساب.',
+        sharedOk: 'تم تجهيز المشاركة على واتساب.',
+        waHeader: 'CHARAFI ROYAL 👑 - ساعات العمل',
+        waTotal: 'المجموع',
+      },
+    };
 
     const workDateInput = document.getElementById('workDate');
     const entradaInput = document.getElementById('entradaInput');
@@ -216,17 +233,26 @@
     const hoursList = document.getElementById('hoursList');
     const hoursCountBadge = document.getElementById('hoursCountBadge');
     const headerTotalHours = document.getElementById('headerTotalHours');
-
-    const dayForm = document.getElementById('dayForm');
-    const dayInput = document.getElementById('dayInput');
-    const dayPreview = document.getElementById('dayPreview');
-    const daysChips = document.getElementById('daysChips');
-    const daysTotalBadge = document.getElementById('daysTotalBadge');
-    const clearDaysBtn = document.getElementById('clearDaysBtn');
-    const daysPhotoCanvas = document.getElementById('daysPhotoCanvas');
     const shareWhatsAppBtn = document.getElementById('shareWhatsAppBtn');
-    const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
-    const shareStatus = document.getElementById('shareStatus');
+    const shareMsg = document.getElementById('shareMsg');
+
+    const langEsBtn = document.getElementById('langEsBtn');
+    const langArBtn = document.getElementById('langArBtn');
+
+    const subtitleText = document.getElementById('subtitleText');
+    const totalLabelText = document.getElementById('totalLabelText');
+    const sectionTitleText = document.getElementById('sectionTitleText');
+    const dateLabelText = document.getElementById('dateLabelText');
+    const entradaLabelText = document.getElementById('entradaLabelText');
+    const salidaLabelText = document.getElementById('salidaLabelText');
+    const notaLabelText = document.getElementById('notaLabelText');
+    const saveBtnText = document.getElementById('saveBtnText');
+
+    let currentLang = localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'es';
+
+    function t() {
+      return I18N[currentLang];
+    }
 
     function getTodayISO() {
       const now = new Date();
@@ -242,7 +268,8 @@
       if (parts.length !== 3) return isoDate;
       const [year, month, day] = parts;
       const d = new Date(year, month - 1, day);
-      return `${DIAS_SEMANA[d.getDay()]} ${day}/${month}/${year}`;
+      const dayName = currentLang === 'ar' ? DAYS_AR[d.getDay()] : DAYS_ES[d.getDay()];
+      return `${dayName} ${day}/${month}/${year}`;
     }
 
     function calcMinutesDiff(entrada, salida) {
@@ -277,40 +304,75 @@
       localStorage.setItem(HOURS_KEY, JSON.stringify(items));
     }
 
-    function loadDays() {
-      try {
-        const raw = localStorage.getItem(DAYS_KEY);
-        const data = raw ? JSON.parse(raw) : [];
-        return Array.isArray(data) ? data : [];
-      } catch {
-        return [];
-      }
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function saveDays(days) {
-      localStorage.setItem(DAYS_KEY, JSON.stringify(days));
-    }
-
-    function showHoursError(msg) {
+    function showError(msg) {
       hoursError.textContent = msg;
       hoursError.classList.remove('hidden');
     }
 
-    function hideHoursError() {
+    function hideError() {
       hoursError.textContent = '';
       hoursError.classList.add('hidden');
     }
 
+    function showShareNotice(msg) {
+      shareMsg.textContent = msg;
+      shareMsg.classList.remove('hidden');
+      setTimeout(() => {
+        shareMsg.classList.add('hidden');
+      }, 3000);
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'ar' ? 'ar' : 'es';
+      localStorage.setItem(LANG_KEY, currentLang);
+
+      const strings = t();
+      document.documentElement.lang = strings.langAttr;
+      document.documentElement.dir = strings.dir;
+
+      subtitleText.textContent = strings.subtitle;
+      totalLabelText.textContent = strings.totalLabel;
+      sectionTitleText.textContent = strings.sectionTitle;
+      shareWhatsAppBtn.textContent = strings.shareBtn;
+      dateLabelText.textContent = strings.dateLabel;
+      entradaLabelText.textContent = strings.entradaLabel;
+      salidaLabelText.textContent = strings.salidaLabel;
+      notaLabelText.textContent = strings.notaLabel;
+      notaInput.placeholder = strings.notaPlaceholder;
+      saveBtnText.textContent = strings.saveBtn;
+
+      if (currentLang === 'es') {
+        langEsBtn.className = 'rounded-lg bg-gold px-2.5 py-1.5 text-obsidian transition';
+        langArBtn.className = 'rounded-lg px-2.5 py-1.5 text-zinc-300 transition hover:text-goldLight';
+      } else {
+        langArBtn.className = 'rounded-lg bg-gold px-2.5 py-1.5 text-obsidian transition';
+        langEsBtn.className = 'rounded-lg px-2.5 py-1.5 text-zinc-300 transition hover:text-goldLight';
+      }
+
+      datePreview.textContent = workDateInput.value ? formatFechaConDia(workDateInput.value) : '';
+      renderHours();
+    }
+
     function renderHours() {
       const items = loadHours();
+      const strings = t();
       const totalMins = items.reduce((sum, item) => sum + (item.minutes || 0), 0);
+
       headerTotalHours.textContent = formatMinutes(totalMins);
-      hoursCountBadge.textContent = `${items.length} ${items.length === 1 ? 'registro' : 'registros'}`;
+      hoursCountBadge.textContent = `${items.length} ${items.length === 1 ? strings.recordSingular : strings.recordPlural}`;
 
       if (items.length === 0) {
         hoursList.innerHTML = `
           <div class="rounded-xl border border-dashed border-zinc-800 bg-charcoal/60 p-4 text-center text-xs text-zinc-400">
-            لا توجد سجلات لساعات العمل بعد.
+            ${strings.emptyList}
           </div>
         `;
         return;
@@ -326,7 +388,7 @@
                 <span class="mx-1.5 text-zinc-600">|</span>
                 Salida: <span class="font-semibold text-white">${item.salida}</span>
               </p>
-              ${item.nota ? `<p class="mt-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs text-goldChampagne/90">Nota: ${escapeHTML(item.nota)}</p>` : ''}
+              ${item.nota ? `<p class="mt-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs text-goldChampagne/90">${strings.notaPrefix}: ${escapeHTML(item.nota)}</p>` : ''}
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="rounded-lg border border-gold/25 bg-surface px-2.5 py-1 text-xs font-bold text-goldChampagne">
@@ -353,210 +415,55 @@
       });
     }
 
-    function escapeHTML(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+    function shareHoursWhatsApp() {
+      const items = loadHours();
+      const strings = t();
 
-    function drawDaysPhoto(days) {
-      const ctx = daysPhotoCanvas.getContext('2d');
-      const w = daysPhotoCanvas.width;
-      const rowHeight = 68;
-      const headerHeight = 220;
-      const footerHeight = 90;
-      const listHeight = Math.max(180, days.length * rowHeight + 40);
-      daysPhotoCanvas.height = headerHeight + listHeight + footerHeight;
-      const h = daysPhotoCanvas.height;
-
-      // Fondo negro royal
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#17171d');
-      grad.addColorStop(1, '#08080a');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Marco dorado exterior
-      ctx.strokeStyle = '#d4af37';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(24, 24, w - 48, h - 48);
-
-      // Encabezado
-      ctx.fillStyle = '#e5c158';
-      ctx.font = 'bold 26px Inter, sans-serif';
-      ctx.fillText('CHARAFI ROYAL', 56, 82);
-
-      ctx.fillStyle = '#f5dc9b';
-      ctx.font = 'bold 42px Inter, sans-serif';
-      ctx.fillText('DÍAS TRABAJADOS', 56, 134);
-
-      ctx.fillStyle = '#d4af37';
-      ctx.font = 'bold 28px Inter, sans-serif';
-      ctx.fillText(`Total: ${days.length} ${days.length === 1 ? 'día' : 'días'}`, 56, 180);
-
-      // Línea separadora
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(56, 204);
-      ctx.lineTo(w - 56, 204);
-      ctx.stroke();
-
-      if (days.length === 0) {
-        ctx.fillStyle = '#a1a1aa';
-        ctx.font = '26px Inter, sans-serif';
-        ctx.fillText('Añade días trabajados para generar la foto.', 56, 275);
-      } else {
-        days.forEach((isoDate, idx) => {
-          const y = 260 + idx * rowHeight;
-          ctx.fillStyle = '#1f1f27';
-          ctx.fillRect(56, y - 34, w - 112, 52);
-
-          ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(56, y - 34, w - 112, 52);
-
-          ctx.fillStyle = '#e5c158';
-          ctx.font = 'bold 22px Inter, sans-serif';
-          ctx.fillText(`${idx + 1}.`, 76, y);
-
-          ctx.fillStyle = '#f4f4f6';
-          ctx.font = 'bold 24px Inter, sans-serif';
-          ctx.fillText(formatFechaConDia(isoDate), 122, y);
-        });
-      }
-
-      // Pie de foto
-      ctx.fillStyle = '#a1a1aa';
-      ctx.font = '20px Inter, sans-serif';
-      ctx.fillText('CHARAFI ROYAL • Resumen de Días Trabajados', 56, h - 44);
-    }
-
-    function renderDays() {
-      const days = loadDays();
-      daysTotalBadge.textContent = `${days.length} ${days.length === 1 ? 'día' : 'días'}`;
-
-      if (days.length === 0) {
-        daysChips.innerHTML = `<p class="text-xs text-zinc-400">ما كاين حتى نهار مضاف فاللّيستة.</p>`;
-      } else {
-        daysChips.innerHTML = days.map((iso) => `
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-charcoal px-3 py-1 text-xs font-semibold text-goldLight">
-            ${formatFechaConDia(iso)}
-            <button type="button" data-date="${iso}" class="del-day-btn text-zinc-400 hover:text-red-300">✕</button>
-          </span>
-        `).join('');
-
-        document.querySelectorAll('.del-day-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const target = btn.getAttribute('data-date');
-            saveDays(loadDays().filter((d) => d !== target));
-            renderDays();
-          });
-        });
-      }
-
-      drawDaysPhoto(days);
-    }
-
-    function canvasToBlob() {
-      return new Promise((resolve) => {
-        daysPhotoCanvas.toBlob((blob) => resolve(blob), 'image/png');
-      });
-    }
-
-    function setShareStatus(msg) {
-      shareStatus.textContent = msg;
-      shareStatus.classList.remove('hidden');
-      setTimeout(() => {
-        shareStatus.classList.add('hidden');
-      }, 3500);
-    }
-
-    async function shareToWhatsApp() {
-      const days = loadDays();
-      if (days.length === 0) {
-        setShareStatus('زيد على الأقل نهار واحد باش تقدر تشارك الصورة.');
+      if (items.length === 0) {
+        showShareNotice(strings.errNoRecords);
         return;
       }
 
-      const summaryText =
-        `CHARAFI ROYAL 👑\n` +
-        `Días trabajados (${days.length}):\n` +
-        days.map((d, i) => `${i + 1}. ${formatFechaConDia(d)}`).join('\n');
+      const totalMins = items.reduce((sum, item) => sum + (item.minutes || 0), 0);
+      const lines = items.map((item) => {
+        const notaPart = item.nota ? ` (${strings.notaPrefix}: ${item.nota})` : '';
+        return `• ${formatFechaConDia(item.date)} | Entrada: ${item.entrada} - Salida: ${item.salida} (${formatMinutes(item.minutes)})${notaPart}`;
+      });
 
-      const blob = await canvasToBlob();
-      const file = blob ? new File([blob], 'dias-trabajados-charafi-royal.png', { type: 'image/png' }) : null;
-
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            title: 'Días Trabajados — CHARAFI ROYAL',
-            text: summaryText,
-            files: [file],
-          });
-          setShareStatus('تم فتح قائمة المشاركة.');
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
+      const message = `${strings.waHeader}\n${strings.waTotal}: ${formatMinutes(totalMins)}\n\n${lines.join('\n')}`;
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
       window.open(waUrl, '_blank', 'noopener,noreferrer');
-      setShareStatus('إلا ما طلعتش الصورة مباشرة، استعمل "Guardar Foto" وصيفطها فـ WhatsApp.');
+      showShareNotice(strings.sharedOk);
     }
 
-    async function downloadPhoto() {
-      const blob = await canvasToBlob();
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'dias-trabajados-charafi-royal.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setShareStatus('تم حفظ الصورة.');
-    }
+    workDateInput.value = getTodayISO();
+    applyLanguage(currentLang);
 
-    // Init
-    const today = getTodayISO();
-    workDateInput.value = today;
-    dayInput.value = today;
-    datePreview.textContent = `Formato: ${formatFechaConDia(today)}`;
-    dayPreview.textContent = `اليوم المختار: ${formatFechaConDia(today)}`;
-
-    renderHours();
-    renderDays();
+    langEsBtn.addEventListener('click', () => applyLanguage('es'));
+    langArBtn.addEventListener('click', () => applyLanguage('ar'));
 
     workDateInput.addEventListener('change', () => {
-      datePreview.textContent = workDateInput.value ? `Formato: ${formatFechaConDia(workDateInput.value)}` : '';
-    });
-
-    dayInput.addEventListener('change', () => {
-      dayPreview.textContent = dayInput.value ? `اليوم المختار: ${formatFechaConDia(dayInput.value)}` : '';
+      datePreview.textContent = workDateInput.value ? formatFechaConDia(workDateInput.value) : '';
     });
 
     hoursForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      hideHoursError();
+      hideError();
 
+      const strings = t();
       const dateVal = workDateInput.value;
       const entradaVal = entradaInput.value;
       const salidaVal = salidaInput.value;
       const notaVal = notaInput.value.trim();
 
       if (!dateVal || !entradaVal || !salidaVal) {
-        showHoursError('المرجو إدخال التاريخ ووقت Entrada و Salida.');
+        showError(strings.errMissing);
         return;
       }
 
       const mins = calcMinutesDiff(entradaVal, salidaVal);
       if (mins <= 0) {
-        showHoursError('تأكد من أن وقت Salida صحيح مقارنة بـ Entrada.');
+        showError(strings.errInvalidTime);
         return;
       }
 
@@ -577,25 +484,7 @@
       renderHours();
     });
 
-    dayForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const chosen = dayInput.value;
-      if (!chosen) return;
-      const current = loadDays();
-      if (!current.includes(chosen)) {
-        current.push(chosen);
-        saveDays(current);
-        renderDays();
-      }
-    });
-
-    clearDaysBtn.addEventListener('click', () => {
-      saveDays([]);
-      renderDays();
-    });
-
-    shareWhatsAppBtn.addEventListener('click', shareToWhatsApp);
-    downloadPhotoBtn.addEventListener('click', downloadPhoto);
+    shareWhatsAppBtn.addEventListener('click', shareHoursWhatsApp);
   </script>
 </body>
 </html>

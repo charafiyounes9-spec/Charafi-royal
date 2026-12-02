@@ -88,7 +88,7 @@
       </div>
     </header>
 
-    <!-- Horas de Trabajo (Entrada / Salida / Nota + Compartir WhatsApp) -->
+    <!-- Horas de Trabajo (Entrada / Salida / Nota + Compartir WhatsApp en Foto Tabla) -->
     <section class="rounded-2xl border border-gold/20 bg-surface p-4 shadow-luxuryCard">
       <div class="mb-3 flex items-center justify-between gap-2">
         <div>
@@ -160,6 +160,21 @@
 
       <p id="shareMsg" class="mt-2 hidden text-center text-xs text-goldChampagne"></p>
 
+      <!-- Foto en formato tabla generada automáticamente para compartir -->
+      <div id="tablePhotoBox" class="mt-4 rounded-2xl border border-gold/25 bg-obsidian p-3">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span id="photoPreviewTitle" class="text-xs font-bold text-goldChampagne">Tabla de Horas (Foto)</span>
+          <button
+            id="downloadTableBtn"
+            type="button"
+            class="rounded-lg border border-gold/30 bg-surfaceElevated px-2.5 py-1 text-[11px] font-bold text-goldLight hover:border-gold"
+          >
+            Guardar Foto
+          </button>
+        </div>
+        <canvas id="hoursTableCanvas" width="1280" height="520" class="w-full rounded-xl border border-gold/20 bg-charcoal"></canvas>
+      </div>
+
       <div id="hoursList" class="mt-4 space-y-2.5"></div>
     </section>
 
@@ -180,6 +195,8 @@
         totalLabel: 'Horas Totales',
         sectionTitle: 'Horas de Trabajo',
         shareBtn: 'Compartir WhatsApp',
+        photoPreviewTitle: 'Tabla de Horas (Foto)',
+        downloadBtn: 'Guardar Foto',
         dateLabel: 'Fecha',
         entradaLabel: 'Entrada',
         salidaLabel: 'Salida',
@@ -194,8 +211,14 @@
         errInvalidTime: 'Revisa que la hora de Salida sea válida respecto a Entrada.',
         errNoRecords: 'No hay registros para compartir en WhatsApp.',
         sharedOk: 'Listo para compartir en WhatsApp.',
+        savedPhotoOk: 'Foto guardada.',
         waHeader: 'CHARAFI ROYAL 👑 - Horas de Trabajo',
         waTotal: 'Total',
+        colFecha: 'Fecha y Día',
+        colEntrada: 'Entrada',
+        colSalida: 'Salida',
+        colHoras: 'Horas',
+        colNota: 'Nota',
       },
       ar: {
         dir: 'rtl',
@@ -204,6 +227,8 @@
         totalLabel: 'مجموع الساعات',
         sectionTitle: 'ساعات العمل',
         shareBtn: 'مشاركة واتساب',
+        photoPreviewTitle: 'جدول ساعات العمل (صورة)',
+        downloadBtn: 'حفظ الصورة',
         dateLabel: 'التاريخ',
         entradaLabel: 'الدخول (Entrada)',
         salidaLabel: 'الخروج (Salida)',
@@ -218,8 +243,14 @@
         errInvalidTime: 'تأكد من أن وقت Salida صحيح مقارنة بـ Entrada.',
         errNoRecords: 'لا توجد سجلات لمشاركتها على واتساب.',
         sharedOk: 'تم تجهيز المشاركة على واتساب.',
+        savedPhotoOk: 'تم حفظ الصورة.',
         waHeader: 'CHARAFI ROYAL 👑 - ساعات العمل',
         waTotal: 'المجموع',
+        colFecha: 'التاريخ واليوم',
+        colEntrada: 'Entrada',
+        colSalida: 'Salida',
+        colHoras: 'الساعات',
+        colNota: 'Nota / ملاحظة',
       },
     };
 
@@ -234,6 +265,9 @@
     const hoursCountBadge = document.getElementById('hoursCountBadge');
     const headerTotalHours = document.getElementById('headerTotalHours');
     const shareWhatsAppBtn = document.getElementById('shareWhatsAppBtn');
+    const downloadTableBtn = document.getElementById('downloadTableBtn');
+    const photoPreviewTitle = document.getElementById('photoPreviewTitle');
+    const hoursTableCanvas = document.getElementById('hoursTableCanvas');
     const shareMsg = document.getElementById('shareMsg');
 
     const langEsBtn = document.getElementById('langEsBtn');
@@ -387,7 +421,240 @@
       shareMsg.classList.remove('hidden');
       setTimeout(() => {
         shareMsg.classList.add('hidden');
-      }, 3000);
+      }, 3500);
+    }
+
+    function fitText(ctx, text, maxWidth) {
+      const str = String(text || '');
+      if (ctx.measureText(str).width <= maxWidth) return str;
+      let trimmed = str;
+      while (trimmed.length > 1 && ctx.measureText(trimmed + '...').width > maxWidth) {
+        trimmed = trimmed.slice(0, -1);
+      }
+      return trimmed + '...';
+    }
+
+    function drawHoursTablePhoto(items) {
+      const ctx = hoursTableCanvas.getContext('2d');
+      const strings = t();
+      const isRtl = currentLang === 'ar';
+
+      const width = 1280;
+      const topBannerHeight = 128;
+      const tableHeaderHeight = 64;
+      const rowHeight = 62;
+      const footerHeight = 76;
+      const rowsCount = Math.max(1, items.length);
+      const height = topBannerHeight + tableHeaderHeight + rowsCount * rowHeight + footerHeight;
+
+      hoursTableCanvas.width = width;
+      hoursTableCanvas.height = height;
+
+      // Fondo oscuro royal
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#16161c');
+      bgGrad.addColorStop(1, '#08080a');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Marco exterior dorado
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, width - 40, height - 40);
+
+      // Cabecera superior
+      ctx.fillStyle = '#1f1f27';
+      ctx.fillRect(24, 24, width - 48, topBannerHeight - 16);
+
+      const totalMins = items.reduce((sum, item) => sum + (item.minutes || 0), 0);
+
+      ctx.direction = isRtl ? 'rtl' : 'ltr';
+      ctx.textBaseline = 'middle';
+
+      ctx.textAlign = isRtl ? 'right' : 'left';
+      const leftX = isRtl ? width - 54 : 54;
+      ctx.fillStyle = '#f5dc9b';
+      ctx.font = 'bold 34px Cairo, Inter, sans-serif';
+      ctx.fillText('CHARAFI ROYAL 👑', leftX, 62);
+
+      ctx.fillStyle = '#e5c158';
+      ctx.font = '600 22px Cairo, Inter, sans-serif';
+      ctx.fillText(strings.sectionTitle, leftX, 102);
+
+      ctx.textAlign = isRtl ? 'left' : 'right';
+      const rightX = isRtl ? 54 : width - 54;
+      ctx.fillStyle = '#f5dc9b';
+      ctx.font = 'bold 26px Cairo, Inter, sans-serif';
+      ctx.fillText(`${strings.waTotal}: ${formatMinutes(totalMins)}`, rightX, 82);
+
+      // Columnas de la tabla
+      const tableLeft = 44;
+      const tableWidth = width - 88;
+      const colWidths = [310, 155, 155, 165, tableWidth - 785]; // Fecha+Día, Entrada, Salida, Horas, Nota
+      const cols = isRtl
+        ? [
+            { label: strings.colNota, x: tableLeft, w: colWidths[4], key: 'nota' },
+            { label: strings.colHoras, x: tableLeft + colWidths[4], w: colWidths[3], key: 'horas' },
+            { label: strings.colSalida, x: tableLeft + colWidths[4] + colWidths[3], w: colWidths[2], key: 'salida' },
+            { label: strings.colEntrada, x: tableLeft + colWidths[4] + colWidths[3] + colWidths[2], w: colWidths[1], key: 'entrada' },
+            { label: strings.colFecha, x: tableLeft + colWidths[4] + colWidths[3] + colWidths[2] + colWidths[1], w: colWidths[0], key: 'fecha' },
+          ]
+        : [
+            { label: strings.colFecha, x: tableLeft, w: colWidths[0], key: 'fecha' },
+            { label: strings.colEntrada, x: tableLeft + colWidths[0], w: colWidths[1], key: 'entrada' },
+            { label: strings.colSalida, x: tableLeft + colWidths[0] + colWidths[1], w: colWidths[2], key: 'salida' },
+            { label: strings.colHoras, x: tableLeft + colWidths[0] + colWidths[1] + colWidths[2], w: colWidths[3], key: 'horas' },
+            { label: strings.colNota, x: tableLeft + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3], w: colWidths[4], key: 'nota' },
+          ];
+
+      const headerY = topBannerHeight + 8;
+
+      // Encabezado de columnas
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(tableLeft, headerY, tableWidth, tableHeaderHeight);
+
+      cols.forEach((col) => {
+        ctx.strokeStyle = '#08080a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(col.x, headerY, col.w, tableHeaderHeight);
+
+        ctx.fillStyle = '#08080a';
+        ctx.font = 'bold 22px Cairo, Inter, sans-serif';
+        if (col.key === 'nota') {
+          ctx.textAlign = isRtl ? 'right' : 'left';
+          const tx = isRtl ? col.x + col.w - 16 : col.x + 16;
+          ctx.fillText(fitText(ctx, col.label, col.w - 32), tx, headerY + tableHeaderHeight / 2);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(fitText(ctx, col.label, col.w - 16), col.x + col.w / 2, headerY + tableHeaderHeight / 2);
+        }
+      });
+
+      // Filas de datos
+      const bodyStartY = headerY + tableHeaderHeight;
+
+      if (items.length === 0) {
+        ctx.fillStyle = '#111115';
+        ctx.fillRect(tableLeft, bodyStartY, tableWidth, rowHeight);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tableLeft, bodyStartY, tableWidth, rowHeight);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '22px Cairo, Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(strings.emptyList, tableLeft + tableWidth / 2, bodyStartY + rowHeight / 2);
+      } else {
+        items.forEach((item, idx) => {
+          const ry = bodyStartY + idx * rowHeight;
+          ctx.fillStyle = idx % 2 === 0 ? '#111115' : '#181820';
+          ctx.fillRect(tableLeft, ry, tableWidth, rowHeight);
+
+          const rowValues = {
+            fecha: formatFechaConDia(item.date),
+            entrada: item.entrada || '-',
+            salida: item.salida || '-',
+            horas: formatMinutes(item.minutes || 0),
+            nota: getDisplayNota(item, currentLang) || '-',
+          };
+
+          cols.forEach((col) => {
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.32)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(col.x, ry, col.w, rowHeight);
+
+            if (col.key === 'fecha') {
+              ctx.fillStyle = '#f5dc9b';
+              ctx.font = 'bold 20px Cairo, Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(fitText(ctx, rowValues.fecha, col.w - 16), col.x + col.w / 2, ry + rowHeight / 2);
+            } else if (col.key === 'horas') {
+              ctx.fillStyle = '#e5c158';
+              ctx.font = 'bold 21px Cairo, Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(fitText(ctx, rowValues.horas, col.w - 16), col.x + col.w / 2, ry + rowHeight / 2);
+            } else if (col.key === 'nota') {
+              ctx.fillStyle = '#f4f4f6';
+              ctx.font = '600 20px Cairo, Inter, sans-serif';
+              ctx.textAlign = isRtl ? 'right' : 'left';
+              const tx = isRtl ? col.x + col.w - 16 : col.x + 16;
+              ctx.fillText(fitText(ctx, rowValues.nota, col.w - 32), tx, ry + rowHeight / 2);
+            } else {
+              ctx.fillStyle = '#e4e4e7';
+              ctx.font = '600 20px Cairo, Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(fitText(ctx, rowValues[col.key], col.w - 16), col.x + col.w / 2, ry + rowHeight / 2);
+            }
+          });
+        });
+      }
+
+      // Pie de tabla
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '18px Cairo, Inter, sans-serif';
+      ctx.textAlign = isRtl ? 'right' : 'left';
+      ctx.fillText('CHARAFI ROYAL 👑', isRtl ? width - 54 : 54, height - 36);
+    }
+
+    function canvasToBlob() {
+      return new Promise((resolve) => {
+        hoursTableCanvas.toBlob((blob) => resolve(blob), 'image/png');
+      });
+    }
+
+    async function downloadTablePhoto() {
+      const blob = await canvasToBlob();
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'charafi-royal-horas.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showShareNotice(t().savedPhotoOk);
+    }
+
+    async function shareHoursWhatsApp() {
+      const items = loadHours();
+      const strings = t();
+
+      if (items.length === 0) {
+        showShareNotice(strings.errNoRecords);
+        return;
+      }
+
+      drawHoursTablePhoto(items);
+
+      const totalMins = items.reduce((sum, item) => sum + (item.minutes || 0), 0);
+      const lines = items.map((item) => {
+        const displayNota = getDisplayNota(item, currentLang);
+        const notaPart = displayNota ? ` | ${strings.notaPrefix}: ${displayNota}` : '';
+        return `• ${formatFechaConDia(item.date)} | Entrada: ${item.entrada} | Salida: ${item.salida} | ${formatMinutes(item.minutes)}${notaPart}`;
+      });
+      const message = `${strings.waHeader}\n${strings.waTotal}: ${formatMinutes(totalMins)}\n\n${lines.join('\n')}`;
+
+      const blob = await canvasToBlob();
+      const file = blob ? new File([blob], 'charafi-royal-horas.png', { type: 'image/png' }) : null;
+
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: strings.sectionTitle,
+            text: message,
+            files: [file],
+          });
+          showShareNotice(strings.sharedOk);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showShareNotice(strings.sharedOk);
     }
 
     async function applyLanguage(lang) {
@@ -402,6 +669,8 @@
       totalLabelText.textContent = strings.totalLabel;
       sectionTitleText.textContent = strings.sectionTitle;
       shareWhatsAppBtn.textContent = strings.shareBtn;
+      photoPreviewTitle.textContent = strings.photoPreviewTitle;
+      downloadTableBtn.textContent = strings.downloadBtn;
       dateLabelText.textContent = strings.dateLabel;
       entradaLabelText.textContent = strings.entradaLabel;
       salidaLabelText.textContent = strings.salidaLabel;
@@ -437,69 +706,48 @@
             ${strings.emptyList}
           </div>
         `;
-        return;
-      }
-
-      hoursList.innerHTML = items.map((item) => {
-        const displayNota = getDisplayNota(item, currentLang);
-        return `
-          <div class="rounded-xl border border-zinc-800 bg-charcoal p-3.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="text-sm font-bold text-goldLight">${formatFechaConDia(item.date)}</p>
-                <p class="mt-1 text-xs text-zinc-300">
-                  Entrada: <span class="font-semibold text-white">${item.entrada}</span>
-                  <span class="mx-1.5 text-zinc-600">|</span>
-                  Salida: <span class="font-semibold text-white">${item.salida}</span>
-                </p>
-                ${displayNota ? `<p class="mt-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs text-goldChampagne/90">${strings.notaPrefix}: ${escapeHTML(displayNota)}</p>` : ''}
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="rounded-lg border border-gold/25 bg-surface px-2.5 py-1 text-xs font-bold text-goldChampagne">
-                  ${formatMinutes(item.minutes)}
-                </span>
-                <button
-                  type="button"
-                  data-id="${item.id}"
-                  class="del-hour-btn rounded-lg border border-zinc-700/80 bg-surface px-2 py-1 text-xs font-bold text-zinc-400 hover:border-red-500/50 hover:text-red-300"
-                >
-                  ✕
-                </button>
+      } else {
+        hoursList.innerHTML = items.map((item) => {
+          const displayNota = getDisplayNota(item, currentLang);
+          return `
+            <div class="rounded-xl border border-zinc-800 bg-charcoal p-3.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-bold text-goldLight">${formatFechaConDia(item.date)}</p>
+                  <p class="mt-1 text-xs text-zinc-300">
+                    Entrada: <span class="font-semibold text-white">${item.entrada}</span>
+                    <span class="mx-1.5 text-zinc-600">|</span>
+                    Salida: <span class="font-semibold text-white">${item.salida}</span>
+                  </p>
+                  ${displayNota ? `<p class="mt-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs text-goldChampagne/90">${strings.notaPrefix}: ${escapeHTML(displayNota)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="rounded-lg border border-gold/25 bg-surface px-2.5 py-1 text-xs font-bold text-goldChampagne">
+                    ${formatMinutes(item.minutes)}
+                  </span>
+                  <button
+                    type="button"
+                    data-id="${item.id}"
+                    class="del-hour-btn rounded-lg border border-zinc-700/80 bg-surface px-2 py-1 text-xs font-bold text-zinc-400 hover:border-red-500/50 hover:text-red-300"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
 
-      document.querySelectorAll('.del-hour-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-id');
-          saveHours(loadHours().filter((x) => x.id !== id));
-          renderHours();
+        document.querySelectorAll('.del-hour-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            saveHours(loadHours().filter((x) => x.id !== id));
+            renderHours();
+          });
         });
-      });
-    }
-
-    function shareHoursWhatsApp() {
-      const items = loadHours();
-      const strings = t();
-
-      if (items.length === 0) {
-        showShareNotice(strings.errNoRecords);
-        return;
       }
 
-      const totalMins = items.reduce((sum, item) => sum + (item.minutes || 0), 0);
-      const lines = items.map((item) => {
-        const displayNota = getDisplayNota(item, currentLang);
-        const notaPart = displayNota ? ` (${strings.notaPrefix}: ${displayNota})` : '';
-        return `• ${formatFechaConDia(item.date)} | Entrada: ${item.entrada} - Salida: ${item.salida} (${formatMinutes(item.minutes)})${notaPart}`;
-      });
-
-      const message = `${strings.waHeader}\n${strings.waTotal}: ${formatMinutes(totalMins)}\n\n${lines.join('\n')}`;
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-      showShareNotice(strings.sharedOk);
+      drawHoursTablePhoto(items);
     }
 
     workDateInput.value = getTodayISO();
@@ -561,6 +809,7 @@
     });
 
     shareWhatsAppBtn.addEventListener('click', shareHoursWhatsApp);
+    downloadTableBtn.addEventListener('click', downloadTablePhoto);
   </script>
 </body>
 </html>
